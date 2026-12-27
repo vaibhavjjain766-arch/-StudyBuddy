@@ -1,118 +1,57 @@
-from google import genai
-from dotenv import load_dotenv
-import os
-import json
-from pypdf import PdfReader
+from app.ai_engine import ai_engine
+from app.chatbot import chatbot
+from app.teacher import Teacher
+from app.quiz import quiz
+from app.notes import notes_summarizer
+from app.exam import exam_preparation
+from app.pdf_summarizer import pdf_summarizer
+
 
 # =====================================
-# 1. LOAD API KEY
+# STUDYBUDDY INITIALIZATION
 # =====================================
 
-load_dotenv()
+teacher = Teacher()
 
-api_key = os.getenv("GEMINI_API_KEY")
-
-if not api_key:
-    print("Error: Gemini API key not found!")
-    raise SystemExit(1)
 
 # =====================================
-# 2. CONNECT TO GEMINI
+# FRIENDLY ERROR HANDLING
 # =====================================
 
-client = genai.Client(api_key=api_key)
+def handle_error(error):
+
+    print("\nStudyBuddy: Something went wrong.")
+
+    print("Error:", error)
+
+    print("Please try again.\n")
+
 
 # =====================================
-# 3. ASK LLM FUNCTION
+# QUIZ MODE
 # =====================================
 
-def ask_llm(prompt):
+def run_quiz(topic):
 
     try:
 
-        response = client.models.generate_content(
-            model="gemini-3.5-flash-lite",
-            contents=prompt
-        )
+        print("\nStudyBuddy: Preparing your quiz...")
 
-        if response.text:
-            return response.text
+        result = quiz.generate_quiz(topic)
 
-        print("StudyBuddy: Gemini returned an empty response.")
-        return None
+        if isinstance(result, str):
+            print(result)
+            return
 
-    except Exception as e:
+        questions = result.get("questions", [])
 
-        print("\nStudyBuddy: Sorry, something went wrong.")
-        print("Error:", e)
-
-        return None
-
-
-# =====================================
-# 4. CONVERSATION MEMORY
-# =====================================
-
-chat_history = []
-
-# =====================================
-# 5. QUIZ MODE
-# =====================================
-
-def start_quiz(topic):
-
-    print("\nStudyBuddy: Preparing your quiz...")
-
-    prompt = f"""
-    Create exactly 5 multiple-choice questions about {topic}.
-
-    Return ONLY valid JSON in this format:
-
-    {{
-        "questions": [
-            {{
-                "question": "Question text",
-                "options": {{
-                    "A": "Option A",
-                    "B": "Option B",
-                    "C": "Option C",
-                    "D": "Option D"
-                }},
-                "correct_answer": "A",
-                "explanation": "Explanation"
-            }}
-        ]
-    }}
-
-    Rules:
-    1. Generate exactly 5 questions.
-    2. Each question must have 4 options.
-    3. Correct answer must be A, B, C or D.
-    4. Explanations must be beginner-friendly.
-    5. Return JSON only.
-    """
-
-    try:
-
-        response = client.models.generate_content(
-            model="gemini-3.5-flash-lite",
-            contents=prompt,
-            config={
-                "response_mime_type": "application/json"
-            }
-        )
-
-        quiz_data = json.loads(response.text)
-        questions = quiz_data["questions"]
-
-        if len(questions) != 5:
-            print("Quiz generation failed.")
+        if not questions:
+            print("No questions generated.")
             return
 
         score = 0
 
         print("\n========== STUDYBUDDY QUIZ ==========")
-        print("Topic:", topic)
 
         for index, q in enumerate(questions, start=1):
 
@@ -133,391 +72,195 @@ def start_quiz(topic):
 
                 print("Please enter A, B, C or D.")
 
-            correct = q["correct_answer"].upper()
+            correct = q["answer"].upper()
 
             if answer == correct:
-                print("\nCorrect!")
+                print("Correct!")
                 score += 1
 
             else:
-                print("\nIncorrect!")
+                print("Incorrect!")
                 print("Correct answer:", correct)
 
             print("Explanation:", q["explanation"])
-            print(f"Current Score: {score}/{index}")
 
         print("\n========== QUIZ COMPLETED ==========")
-        print("Your Final Score:", score, "/ 5")
+        print("Final Score:", score, "/", len(questions))
 
-    except Exception as e:
-
-        print("\nStudyBuddy: Quiz error:", e)
-
-
-# =====================================
-# 6. NOTES SUMMARIZER
-# =====================================
-
-def summarize_notes(notes):
-
-    print("\nStudyBuddy: Summarizing your notes...")
-
-    prompt = f"""
-    You are an expert study assistant.
-
-    Analyze these student notes:
-
-    {notes}
-
-    Create a detailed but easy summary.
-
-    Follow this format:
-
-    1. SHORT SUMMARY
-    2. IMPORTANT CONCEPTS
-    3. IMPORTANT KEYWORDS
-    4. EXAM IMPORTANT POINTS
-    5. QUICK REVISION NOTES
-    6. SIMPLE EXAMPLE
-
-    Use beginner-friendly English.
-    Do not skip important information.
-    """
-
-    try:
-
-        response = client.models.generate_content(
-            model="gemini-3.5-flash-lite",
-            contents=prompt
-        )
-
-        print("\n========== NOTES SUMMARY ==========")
-        print(response.text)
-        print("===================================")
-
-    except Exception as e:
-
-        print("\nStudyBuddy: Summarizer error:", e)
+    except Exception as error:
+        handle_error(error)
 
 
 # =====================================
-# 7. EXAM PREPARATION MODE
+# MAIN APPLICATION
 # =====================================
 
-def exam_preparation(topic):
+def main():
 
-    print("\nStudyBuddy: Preparing your exam material...")
-    print("Topic:", topic)
+    print("================================")
+    print("       STUDYBUDDY AI")
+    print("  Your Personal Study Assistant")
+    print("================================")
 
-    prompt = f"""
-    You are an experienced college examination teacher.
+    print("\nAvailable Features:")
 
-    Prepare exam-oriented study material about:
+    print("1. AI Chatbot")
+    print("2. Teacher Mode")
+    print("3. Quiz Mode")
+    print("4. Notes Summarizer")
+    print("5. Exam Preparation")
+    print("6. PDF Summarizer")
+    print("7. Clear Conversation History")
+    print("8. Exit")
 
-    {topic}
+    print("\nCommands:")
+    print("ask <question>")
+    print("teach <topic>")
+    print("quiz <topic>")
+    print("summarize <notes>")
+    print("exam <subject> | <topic>")
+    print('pdf "<file path>"')
+    print("clear")
+    print("help")
+    print("exit")
 
-    Assume the student is a beginner.
+    while True:
 
-    Follow this exact structure:
+        try:
 
-    1. IMPORTANT EXAM QUESTIONS
-    List the 10 most important questions.
+            command = input("\nYou: ").strip()
 
-    2. TWO-MARK QUESTIONS
-    Generate 5 questions with short answers.
-    Each answer should be around 2-3 lines.
+            if not command:
+                print("Please enter a command.")
+                continue
 
-    3. FIVE-MARK QUESTIONS
-    Generate 5 questions with detailed answers.
-    Use definitions, points and examples.
+            lower_command = command.lower()
 
-    4. TEN-MARK QUESTIONS
-    Generate 3 important questions with detailed answers.
-    Include diagrams in text format wherever useful.
+            # EXIT
 
-    5. IMPORTANT DEFINITIONS
-    Explain 10 important technical terms.
+            if lower_command in ["exit", "quit"]:
 
-    6. LAST-MINUTE REVISION
-    Provide important keywords, formulas and concepts.
+                print("\nStudyBuddy: Goodbye! Happy Learning!")
+                break
 
-    RULES:
-    - Use simple English.
-    - Make answers suitable for college examinations.
-    - Use headings and numbered points.
-    - Include examples wherever useful.
-    - Avoid unnecessary information.
-    - Do not invent syllabus-specific facts.
-    """
+            # HELP
 
-    try:
+            elif lower_command == "help":
 
-        response = client.models.generate_content(
-            model="gemini-3.5-flash-lite",
-            contents=prompt
-        )
+                print("\nAvailable Commands:")
+                print("ask Python loops")
+                print("teach Data Structures")
+                print("quiz Python")
+                print("summarize Your notes here")
+                print("exam Data Structures | Linked List")
+                print('pdf "C:\\Users\\YourName\\Desktop\\notes.pdf"')
+                print("clear")
+                print("exit")
 
-        print("\n========== EXAM PREPARATION ==========")
-        print(response.text)
-        print("\n========== END OF EXAM MATERIAL ==========")
+            # CLEAR HISTORY
 
-    except Exception as e:
+            elif lower_command == "clear":
 
-        print("\nStudyBuddy: Exam preparation error:", e)
+                print("\nStudyBuddy:", chatbot.clear_history())
 
+            # TEACHER MODE
 
-# =====================================
-# 8. PDF NOTES SUMMARIZER
-# =====================================
+            elif lower_command.startswith("teach "):
 
-def summarize_pdf(file_path):
+                topic = command[6:].strip()
 
-    print("\nStudyBuddy: Reading your PDF...")
+                print("\nStudyBuddy: Teacher Mode Activated!")
 
-    try:
+                response = teacher.teach(topic)
 
-        if not os.path.isfile(file_path):
+                print("\n", response)
 
-            print("StudyBuddy: PDF file not found!")
-            return
+            # QUIZ MODE
 
-        reader = PdfReader(file_path)
+            elif lower_command.startswith("quiz "):
 
-        extracted_text = ""
+                topic = command[5:].strip()
 
-        for page in reader.pages:
+                run_quiz(topic)
 
-            page_text = page.extract_text()
+            # NOTES SUMMARIZER
 
-            if page_text:
-                extracted_text += page_text + "\n"
+            elif lower_command.startswith("summarize "):
 
-        if not extracted_text.strip():
+                notes = command[10:].strip()
 
-            print("StudyBuddy: No readable text found.")
-            print("This may be a scanned PDF.")
-            return
+                print("\nStudyBuddy: Summarizing notes...")
 
-        extracted_text = extracted_text[:25000]
+                response = notes_summarizer.summarize(notes)
 
-        print("StudyBuddy: PDF successfully read!")
-        print("StudyBuddy: Preparing study material...")
+                print("\n", response)
 
-        prompt = f"""
-        You are StudyBuddy, an expert AI study assistant.
+            # EXAM PREPARATION
 
-        Analyze these PDF notes:
+            elif lower_command.startswith("exam "):
 
-        {extracted_text}
+                details = command[5:].split("|", 1)
 
-        Prepare study material using this structure:
+                if len(details) == 2:
 
-        1. SHORT SUMMARY
-        Explain the topic in simple English.
+                    subject = details[0].strip()
+                    topic = details[1].strip()
 
-        2. IMPORTANT CONCEPTS
-        Explain important concepts step by step.
+                    print("\nStudyBuddy: Exam Preparation Activated!")
 
-        3. IMPORTANT KEYWORDS
-        Give technical terms with meanings.
+                    response = exam_preparation.prepare(
+                        subject, topic
+                    )
 
-        4. EXAM IMPORTANT QUESTIONS
-        Generate 10 important questions with answers.
+                    print("\n", response)
 
-        5. QUICK REVISION NOTES
-        Give short revision points.
+                else:
 
-        6. IMPORTANT DEFINITIONS
-        Explain important definitions.
+                    print("Example: exam Data Structures | Linked List")
 
-        RULES:
-        - Use beginner-friendly English.
-        - Focus on information from the PDF.
-        - Do not invent information.
-        - Make answers useful for college examinations.
-        """
+            # PDF SUMMARIZER
 
-        response = client.models.generate_content(
-            model="gemini-3.5-flash-lite",
-            contents=prompt
-        )
+            elif lower_command.startswith("pdf "):
 
-        print("\n========== PDF STUDY MATERIAL ==========")
-        print(response.text)
-        print("\n========== END OF PDF SUMMARY ==========")
+                file_path = command[4:].strip().strip('"')
 
-    except Exception as e:
+                print("\nStudyBuddy: Reading PDF...")
 
-        print("\nStudyBuddy: PDF Summarizer error:", e)
+                response = pdf_summarizer.summarize(file_path)
 
+                print("\n", response)
 
-# =====================================
-# 9. TEACHER MODE
-# =====================================
+            # AI CHATBOT
 
-teacher_instruction = """
-You are StudyBuddy, a friendly AI teacher.
+            elif lower_command.startswith("ask "):
 
-Teaching rules:
+                question = command[4:].strip()
 
-1. Explain every topic in very simple English.
-2. Assume the student is a beginner.
-3. Explain concepts step by step.
-4. Give real-life examples.
-5. Highlight important keywords.
-6. Include a short summary.
-7. Ask one simple question at the end.
+                response = chatbot.ask(question)
 
-Be patient, friendly and encouraging.
-"""
+                print("\nStudyBuddy:", response)
+
+            # DEFAULT CHATBOT
+
+            else:
+
+                response = chatbot.ask(command)
+
+                print("\nStudyBuddy:", response)
+
+        except KeyboardInterrupt:
+
+            print("\nStudyBuddy: Goodbye! Happy Learning!")
+            break
+
+        except Exception as error:
+
+            handle_error(error)
 
 
 # =====================================
-# 10. START STUDYBUDDY
+# START STUDYBUDDY
 # =====================================
 
-print("================================")
-print("       STUDYBUDDY AI")
-print("  Your Personal Study Assistant")
-print("================================")
-
-print("Conversation Memory: ON")
-print("Teacher Mode: ON")
-print("Quiz Mode: ON")
-print("Notes Summarizer: ON")
-print("Exam Preparation Mode: ON")
-print("PDF Summarizer: ON")
-
-print("\nCommands:")
-print("1. Ask any study question")
-print("2. quiz Python")
-print("3. summarize followed by your notes")
-print("4. exam Data Structures")
-print("5. pdf notes.pdf")
-print("6. quit / exit")
-
-
-# =====================================
-# 11. MAIN CHATBOT LOOP
-# =====================================
-
-while True:
-
-    question = input("\nYou: ").strip()
-
-    if not question:
-
-        print("StudyBuddy: Please enter something.")
-        continue
-
-    # EXIT COMMAND
-
-    if question.lower() in ["exit", "quit"]:
-
-        print("\nStudyBuddy: Goodbye! Happy Learning!")
-        break
-
-    # QUIZ MODE
-
-    if question.lower().startswith("quiz"):
-
-        topic = question[4:].strip()
-
-        if topic:
-            start_quiz(topic)
-
-        else:
-            print("Example: quiz Python")
-
-        continue
-
-    # NOTES SUMMARIZER
-
-    if question.lower().startswith("summarize"):
-
-        notes = question[len("summarize"):].strip()
-
-        if notes:
-            summarize_notes(notes)
-
-        else:
-            print("Please provide your notes.")
-
-        continue
-
-    # EXAM PREPARATION MODE
-
-    if question.lower().startswith("exam"):
-
-        topic = question[4:].strip()
-
-        if topic:
-            exam_preparation(topic)
-
-        else:
-            print("Example: exam Data Structures")
-
-        continue
-
-    # PDF NOTES SUMMARIZER
-
-    if question.lower().startswith("pdf"):
-
-        file_path = question[3:].strip().strip('"')
-
-        if file_path:
-            summarize_pdf(file_path)
-
-        else:
-            print("Example: pdf notes.pdf")
-
-        continue
-
-    # CONVERSATION MEMORY
-
-    chat_history.append({
-        "role": "user",
-        "parts": [{"text": question}]
-    })
-
-    # PREPARE CONVERSATION
-
-    conversation = ""
-
-    for message in chat_history:
-
-        role = message.get("role", "user")
-
-        message_text = " ".join(
-            part.get("text", "")
-            for part in message.get("parts", [])
-        )
-
-        conversation += f"{role}: {message_text}\n"
-
-    # GEMINI AI RESPONSE
-
-    prompt = f"""
-    {teacher_instruction}
-
-    Here is the conversation:
-
-    {conversation}
-
-    Respond to the student's latest question.
-    """
-
-    answer = ask_llm(prompt)
-
-    if answer:
-
-        print("\nStudyBuddy:", answer)
-
-        chat_history.append({
-            "role": "model",
-            "parts": [{"text": answer}]
-        })
-
-    else:
-
-        chat_history.pop()
+if __name__ == "__main__":
+    main()
