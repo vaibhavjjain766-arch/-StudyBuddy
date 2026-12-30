@@ -1,4 +1,6 @@
 from app.ai_engine import ai_engine
+from app.conversation import Conversation
+from app.prompts import SYSTEM_PROMPT, explain_prompt, quiz_prompt
 
 
 class Chatbot:
@@ -7,7 +9,7 @@ class Chatbot:
     """
 
     def __init__(self):
-        self.chat_history = []
+        self.conversation = Conversation(SYSTEM_PROMPT)
 
     def ask(self, question):
 
@@ -15,54 +17,50 @@ class Chatbot:
             return "Please enter a valid question."
 
         try:
+            self.conversation.add_message("user", question)
 
-            prompt = f"""
-            You are StudyBuddy, an intelligent AI study assistant.
+            response = ai_engine.generate_response(
+                str(self.conversation.get_history())
+            )
 
-            Instructions:
-            1. Answer in simple English.
-            2. Explain difficult concepts step by step.
-            3. Give examples wherever useful.
-            4. Help students understand concepts.
-            5. Keep answers clear and organized.
-
-            Previous Conversation:
-            {self._get_history()}
-
-            Student's Latest Question:
-            {question}
-
-            Provide a helpful answer.
-            """
-
-            response = ai_engine.generate_response(prompt)
-
-            self.chat_history.append({
-                "user": question,
-                "assistant": response
-            })
+            self.conversation.add_message("assistant", response)
 
             return response
 
         except Exception as error:
             return f"Chatbot Error: {error}"
 
-    def _get_history(self):
+    def explain(self, topic):
 
-        history_text = ""
+        if not topic or not topic.strip():
+            return "Please enter a valid topic."
 
-        for message in self.chat_history[-10:]:
+        try:
+            prompt = explain_prompt(topic)
+            return ai_engine.generate_response(prompt)
 
-            history_text += (
-                f"Student: {message['user']}\n"
-                f"StudyBuddy: {message['assistant']}\n"
+        except Exception as error:
+            return f"Explain Error: {error}"
+
+    def generate_quiz(self, topic, num_questions=5):
+
+        if not topic or not topic.strip():
+            return "Please enter a valid topic."
+
+        try:
+            prompt = quiz_prompt(topic, num_questions)
+
+            return ai_engine.generate_response(
+                prompt,
+                response_mime_type="application/json"
             )
 
-        return history_text
+        except Exception as error:
+            return f"Quiz Error: {error}"
 
     def clear_history(self):
 
-        self.chat_history.clear()
+        self.conversation.clear_history()
 
         return "Conversation history cleared successfully!"
 

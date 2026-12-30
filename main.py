@@ -1,7 +1,7 @@
-from app.ai_engine import ai_engine
+import json
+
 from app.chatbot import chatbot
 from app.teacher import Teacher
-from app.quiz import quiz
 from app.notes import notes_summarizer
 from app.exam import exam_preparation
 from app.pdf_summarizer import pdf_summarizer
@@ -21,9 +21,7 @@ teacher = Teacher()
 def handle_error(error):
 
     print("\nStudyBuddy: Something went wrong.")
-
     print("Error:", error)
-
     print("Please try again.\n")
 
 
@@ -37,11 +35,16 @@ def run_quiz(topic):
 
         print("\nStudyBuddy: Preparing your quiz...")
 
-        result = quiz.generate_quiz(topic)
+        result = chatbot.generate_quiz(topic)
 
         if isinstance(result, str):
-            print(result)
-            return
+
+            try:
+                result = json.loads(result)
+
+            except json.JSONDecodeError:
+                print(result)
+                return
 
         questions = result.get("questions", [])
 
@@ -53,12 +56,12 @@ def run_quiz(topic):
 
         print("\n========== STUDYBUDDY QUIZ ==========")
 
-        for index, q in enumerate(questions, start=1):
+        for index, question in enumerate(questions, start=1):
 
             print(f"\nQuestion {index}:")
-            print(q["question"])
+            print(question["question"])
 
-            for key, value in q["options"].items():
+            for key, value in question["options"].items():
                 print(f"{key}. {value}")
 
             while True:
@@ -72,17 +75,19 @@ def run_quiz(topic):
 
                 print("Please enter A, B, C or D.")
 
-            correct = q["answer"].upper()
+            correct = question["answer"].upper()
 
             if answer == correct:
+
                 print("Correct!")
                 score += 1
 
             else:
+
                 print("Incorrect!")
                 print("Correct answer:", correct)
 
-            print("Explanation:", q["explanation"])
+            print("Explanation:", question["explanation"])
 
         print("\n========== QUIZ COMPLETED ==========")
         print("Final Score:", score, "/", len(questions))
@@ -106,16 +111,18 @@ def main():
 
     print("1. AI Chatbot")
     print("2. Teacher Mode")
-    print("3. Quiz Mode")
-    print("4. Notes Summarizer")
-    print("5. Exam Preparation")
-    print("6. PDF Summarizer")
-    print("7. Clear Conversation History")
-    print("8. Exit")
+    print("3. Explain Mode")
+    print("4. Quiz Mode")
+    print("5. Notes Summarizer")
+    print("6. Exam Preparation")
+    print("7. PDF Summarizer")
+    print("8. Clear Conversation History")
+    print("9. Exit")
 
     print("\nCommands:")
     print("ask <question>")
     print("teach <topic>")
+    print("explain <topic>")
     print("quiz <topic>")
     print("summarize <notes>")
     print("exam <subject> | <topic>")
@@ -150,6 +157,7 @@ def main():
                 print("\nAvailable Commands:")
                 print("ask Python loops")
                 print("teach Data Structures")
+                print("explain DBMS")
                 print("quiz Python")
                 print("summarize Your notes here")
                 print("exam Data Structures | Linked List")
@@ -174,6 +182,16 @@ def main():
                 response = teacher.teach(topic)
 
                 print("\n", response)
+
+            # EXPLAIN MODE
+
+            elif lower_command.startswith("explain "):
+
+                topic = command[8:].strip()
+
+                response = chatbot.explain(topic)
+
+                print("\nStudyBuddy:", response)
 
             # QUIZ MODE
 
