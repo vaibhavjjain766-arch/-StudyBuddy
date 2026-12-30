@@ -7,6 +7,7 @@ StudyBuddy AI is a personal AI-powered study assistant built using Python and Go
 - AI Chatbot
 - AI Teacher Mode
 - Quiz Mode
+- Explain Mode
 - Notes Summarizer
 - Exam Preparation
 - PDF Summarizer
@@ -31,16 +32,22 @@ StudyBuddy AI is a personal AI-powered study assistant built using Python and Go
 2. Open the project folder in the terminal.
 3. Install the required packages:
 
+   ```bash
    pip install google-genai python-dotenv pypdf
+   ```
 
 4. Create a file named `.env` in the project folder.
 5. Add your Gemini API key to `.env`:
 
+   ```env
    GEMINI_API_KEY=your_api_key_here
+   ```
 
 6. Run the application:
 
+   ```bash
    python main.py
+   ```
 
 ## API Key Security
 
