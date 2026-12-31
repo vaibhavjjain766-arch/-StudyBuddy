@@ -1,4 +1,5 @@
 import json
+import os
 
 from app.chatbot import chatbot
 from app.teacher import Teacher
@@ -7,138 +8,369 @@ from app.exam import exam_preparation
 from app.pdf_summarizer import pdf_summarizer
 
 
-# =====================================
-# STUDYBUDDY INITIALIZATION
-# =====================================
+# ==========================================
+# STUDYBUDDY AI - PROFESSIONAL TERMINAL UI
+# ==========================================
+
+class Colors:
+
+    RESET = "\033[0m"
+    BOLD = "\033[1m"
+
+    PURPLE = "\033[95m"
+    CYAN = "\033[96m"
+    BLUE = "\033[94m"
+    GREEN = "\033[92m"
+    YELLOW = "\033[93m"
+    RED = "\033[91m"
+    WHITE = "\033[97m"
+    GRAY = "\033[90m"
+
 
 teacher = Teacher()
 
 
-# =====================================
-# FRIENDLY ERROR HANDLING
-# =====================================
+# ==========================================
+# DISPLAY HELPERS
+# ==========================================
 
-def handle_error(error):
+def line():
 
-    print("\nStudyBuddy: Something went wrong.")
-    print("Error:", error)
-    print("Please try again.\n")
+    print(
+        Colors.PURPLE
+        + "═" * 48
+        + Colors.RESET
+    )
 
 
-# =====================================
+def display_banner():
+
+    os.system("")
+
+    print("\n")
+
+    print(Colors.PURPLE + Colors.BOLD)
+
+    print("╔══════════════════════════════════════════════╗")
+    print("║                                              ║")
+    print("║             STUDYBUDDY AI                    ║")
+    print("║                                              ║")
+    print("║          YOUR PERSONAL AI TUTOR              ║")
+    print("║                                              ║")
+    print("║          Learn  •  Practice  •  Grow         ║")
+    print("║                                              ║")
+    print("╚══════════════════════════════════════════════╝")
+
+    print(Colors.RESET)
+
+
+def display_menu():
+
+    print(
+        Colors.CYAN + Colors.BOLD
+        + "\n              MAIN MENU"
+        + Colors.RESET
+    )
+
+    line()
+
+    features = [
+        "AI Chatbot",
+        "Teacher Mode",
+        "Explain Mode",
+        "Quiz Mode",
+        "Notes Summarizer",
+        "Exam Preparation",
+        "PDF Summarizer",
+        "Clear Conversation History",
+        "Exit"
+    ]
+
+    for index, feature in enumerate(features, start=1):
+
+        print(
+            Colors.WHITE
+            + f"  {index:02d}."
+            + Colors.GREEN
+            + f"  {feature}"
+            + Colors.RESET
+        )
+
+    line()
+
+
+def display_commands():
+
+    print(
+        Colors.YELLOW + Colors.BOLD
+        + "\n              AVAILABLE COMMANDS"
+        + Colors.RESET
+    )
+
+    commands = [
+        "ask <question>",
+        "teach <topic>",
+        "explain <topic>",
+        "quiz <topic>",
+        "summarize <notes>",
+        "exam <subject> | <topic>",
+        'pdf "<file path>"',
+        "clear",
+        "help",
+        "exit"
+    ]
+
+    for command in commands:
+
+        print(
+            Colors.CYAN
+            + "  > "
+            + Colors.WHITE
+            + command
+            + Colors.RESET
+        )
+
+
+def display_response(response):
+
+    print()
+
+    line()
+
+    print(
+        Colors.GREEN + Colors.BOLD
+        + "  STUDYBUDDY AI RESPONSE"
+        + Colors.RESET
+    )
+
+    line()
+
+    print(
+        Colors.WHITE
+        + str(response)
+        + Colors.RESET
+    )
+
+    line()
+
+
+def display_error(error):
+
+    print(
+        Colors.RED
+        + "\n  [ERROR] Something went wrong."
+        + Colors.RESET
+    )
+
+    print(
+        Colors.YELLOW
+        + "  Details: "
+        + str(error)
+        + Colors.RESET
+    )
+
+    print(
+        Colors.CYAN
+        + "  Please try again."
+        + Colors.RESET
+    )
+
+
+# ==========================================
 # QUIZ MODE
-# =====================================
+# ==========================================
 
 def run_quiz(topic):
 
     try:
 
-        print("\nStudyBuddy: Preparing your quiz...")
+        print(
+            Colors.YELLOW
+            + "\n  Preparing your quiz..."
+            + Colors.RESET
+        )
 
         result = chatbot.generate_quiz(topic)
 
         if isinstance(result, str):
 
             try:
+
                 result = json.loads(result)
 
             except json.JSONDecodeError:
+
                 print(result)
                 return
 
         questions = result.get("questions", [])
 
         if not questions:
-            print("No questions generated.")
+
+            print(
+                Colors.RED
+                + "No questions generated."
+                + Colors.RESET
+            )
+
             return
 
         score = 0
 
-        print("\n========== STUDYBUDDY QUIZ ==========")
+        total = len(questions)
+
+        print()
+
+        line()
+
+        print(
+            Colors.PURPLE + Colors.BOLD
+            + "             STUDYBUDDY QUIZ"
+            + Colors.RESET
+        )
+
+        print(
+            Colors.CYAN
+            + f"             Topic: {topic}"
+            + Colors.RESET
+        )
+
+        line()
 
         for index, question in enumerate(questions, start=1):
 
-            print(f"\nQuestion {index}:")
-            print(question["question"])
+            print(
+                Colors.YELLOW + Colors.BOLD
+                + f"\n  QUESTION {index}/{total}"
+                + Colors.RESET
+            )
+
+            print(
+                Colors.WHITE
+                + question["question"]
+                + Colors.RESET
+            )
 
             for key, value in question["options"].items():
-                print(f"{key}. {value}")
+
+                print(
+                    Colors.CYAN
+                    + f"    {key}. "
+                    + Colors.WHITE
+                    + value
+                    + Colors.RESET
+                )
 
             while True:
 
                 answer = input(
-                    "\nYour answer (A/B/C/D): "
+                    Colors.GREEN
+                    + "\n  Your Answer (A/B/C/D): "
+                    + Colors.RESET
                 ).strip().upper()
 
                 if answer in ["A", "B", "C", "D"]:
                     break
 
-                print("Please enter A, B, C or D.")
+                print("  Please enter A, B, C or D.")
 
             correct = question["answer"].upper()
 
             if answer == correct:
 
-                print("Correct!")
+                print(
+                    Colors.GREEN
+                    + "  Correct Answer!"
+                    + Colors.RESET
+                )
+
                 score += 1
 
             else:
 
-                print("Incorrect!")
-                print("Correct answer:", correct)
+                print(
+                    Colors.RED
+                    + "  Incorrect Answer!"
+                    + Colors.RESET
+                )
 
-            print("Explanation:", question["explanation"])
+                print("  Correct Answer:", correct)
 
-        print("\n========== QUIZ COMPLETED ==========")
-        print("Final Score:", score, "/", len(questions))
+            print(
+                Colors.GRAY
+                + "  Explanation: "
+                + question["explanation"]
+                + Colors.RESET
+            )
+
+        print("\n")
+
+        line()
+
+        print(
+            Colors.PURPLE + Colors.BOLD
+            + "              QUIZ COMPLETED"
+            + Colors.RESET
+        )
+
+        print(
+            Colors.GREEN + Colors.BOLD
+            + f"\n              FINAL SCORE: {score}/{total}"
+            + Colors.RESET
+        )
+
+        percentage = (score / total) * 100
+
+        print(
+            Colors.CYAN
+            + f"              RESULT: {percentage:.1f}%"
+            + Colors.RESET
+        )
+
+        line()
 
     except Exception as error:
-        handle_error(error)
+
+        display_error(error)
 
 
-# =====================================
+# ==========================================
 # MAIN APPLICATION
-# =====================================
+# ==========================================
 
 def main():
 
-    print("================================")
-    print("       STUDYBUDDY AI")
-    print("  Your Personal Study Assistant")
-    print("================================")
+    display_banner()
 
-    print("\nAvailable Features:")
+    print(
+        Colors.GREEN + Colors.BOLD
+        + "\n  Welcome to StudyBuddy!"
+        + Colors.RESET
+    )
 
-    print("1. AI Chatbot")
-    print("2. Teacher Mode")
-    print("3. Explain Mode")
-    print("4. Quiz Mode")
-    print("5. Notes Summarizer")
-    print("6. Exam Preparation")
-    print("7. PDF Summarizer")
-    print("8. Clear Conversation History")
-    print("9. Exit")
+    print(
+        Colors.GRAY
+        + "  Your learning journey starts here."
+        + Colors.RESET
+    )
 
-    print("\nCommands:")
-    print("ask <question>")
-    print("teach <topic>")
-    print("explain <topic>")
-    print("quiz <topic>")
-    print("summarize <notes>")
-    print("exam <subject> | <topic>")
-    print('pdf "<file path>"')
-    print("clear")
-    print("help")
-    print("exit")
+    display_menu()
+
+    display_commands()
 
     while True:
 
         try:
 
-            command = input("\nYou: ").strip()
+            command = input(
+                Colors.CYAN
+                + "\n  You: "
+                + Colors.RESET
+            ).strip()
 
             if not command:
-                print("Please enter a command.")
+
+                print("  Please enter a command.")
                 continue
 
             lower_command = command.lower()
@@ -147,29 +379,36 @@ def main():
 
             if lower_command in ["exit", "quit"]:
 
-                print("\nStudyBuddy: Goodbye! Happy Learning!")
+                print(
+                    Colors.PURPLE + Colors.BOLD
+                    + "\n  Thank you for learning with StudyBuddy!"
+                    + Colors.RESET
+                )
+
+                print(
+                    Colors.GREEN
+                    + "  Goodbye! Happy Learning!"
+                    + Colors.RESET
+                )
+
                 break
 
             # HELP
 
             elif lower_command == "help":
 
-                print("\nAvailable Commands:")
-                print("ask Python loops")
-                print("teach Data Structures")
-                print("explain DBMS")
-                print("quiz Python")
-                print("summarize Your notes here")
-                print("exam Data Structures | Linked List")
-                print('pdf "C:\\Users\\YourName\\Desktop\\notes.pdf"')
-                print("clear")
-                print("exit")
+                display_commands()
 
             # CLEAR HISTORY
 
             elif lower_command == "clear":
 
-                print("\nStudyBuddy:", chatbot.clear_history())
+                print(
+                    Colors.GREEN
+                    + "\n  "
+                    + str(chatbot.clear_history())
+                    + Colors.RESET
+                )
 
             # TEACHER MODE
 
@@ -177,11 +416,15 @@ def main():
 
                 topic = command[6:].strip()
 
-                print("\nStudyBuddy: Teacher Mode Activated!")
+                print(
+                    Colors.YELLOW
+                    + "\n  Teacher Mode Activated!"
+                    + Colors.RESET
+                )
 
                 response = teacher.teach(topic)
 
-                print("\n", response)
+                display_response(response)
 
             # EXPLAIN MODE
 
@@ -189,9 +432,15 @@ def main():
 
                 topic = command[8:].strip()
 
+                print(
+                    Colors.YELLOW
+                    + "\n  Explain Mode Activated!"
+                    + Colors.RESET
+                )
+
                 response = chatbot.explain(topic)
 
-                print("\nStudyBuddy:", response)
+                display_response(response)
 
             # QUIZ MODE
 
@@ -207,11 +456,15 @@ def main():
 
                 notes = command[10:].strip()
 
-                print("\nStudyBuddy: Summarizing notes...")
+                print(
+                    Colors.YELLOW
+                    + "\n  Summarizing your notes..."
+                    + Colors.RESET
+                )
 
                 response = notes_summarizer.summarize(notes)
 
-                print("\n", response)
+                display_response(response)
 
             # EXAM PREPARATION
 
@@ -222,19 +475,28 @@ def main():
                 if len(details) == 2:
 
                     subject = details[0].strip()
+
                     topic = details[1].strip()
 
-                    print("\nStudyBuddy: Exam Preparation Activated!")
+                    print(
+                        Colors.YELLOW
+                        + "\n  Exam Preparation Activated!"
+                        + Colors.RESET
+                    )
 
                     response = exam_preparation.prepare(
                         subject, topic
                     )
 
-                    print("\n", response)
+                    display_response(response)
 
                 else:
 
-                    print("Example: exam Data Structures | Linked List")
+                    print(
+                        Colors.RED
+                        + "  Example: exam Data Structures | Linked List"
+                        + Colors.RESET
+                    )
 
             # PDF SUMMARIZER
 
@@ -242,11 +504,15 @@ def main():
 
                 file_path = command[4:].strip().strip('"')
 
-                print("\nStudyBuddy: Reading PDF...")
+                print(
+                    Colors.YELLOW
+                    + "\n  Reading PDF..."
+                    + Colors.RESET
+                )
 
                 response = pdf_summarizer.summarize(file_path)
 
-                print("\n", response)
+                display_response(response)
 
             # AI CHATBOT
 
@@ -256,7 +522,7 @@ def main():
 
                 response = chatbot.ask(question)
 
-                print("\nStudyBuddy:", response)
+                display_response(response)
 
             # DEFAULT CHATBOT
 
@@ -264,21 +530,27 @@ def main():
 
                 response = chatbot.ask(command)
 
-                print("\nStudyBuddy:", response)
+                display_response(response)
 
         except KeyboardInterrupt:
 
-            print("\nStudyBuddy: Goodbye! Happy Learning!")
+            print(
+                Colors.GREEN
+                + "\n  Goodbye! Happy Learning!"
+                + Colors.RESET
+            )
+
             break
 
         except Exception as error:
 
-            handle_error(error)
+            display_error(error)
 
 
-# =====================================
+# ==========================================
 # START STUDYBUDDY
-# =====================================
+# ==========================================
 
 if __name__ == "__main__":
+
     main()
