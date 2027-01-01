@@ -1,0 +1,33 @@
+DATA STRUCTURES
+
+A data structure is a way of organizing and storing data so that it can be accessed and modified efficiently.
+
+Types of Data Structures:
+
+1. Linear Data Structures
+- Array
+- Linked List
+- Stack
+- Queue
+
+2. Non-Linear Data Structures
+- Tree
+- Graph
+
+ARRAY:
+An array stores multiple elements of the same type in contiguous memory locations.
+
+STACK:
+A stack is a linear data structure that follows LIFO (Last In First Out).
+
+QUEUE:
+A queue is a linear data structure that follows FIFO (First In First Out).
+
+LINKED LIST:
+A linked list is a collection of nodes where each node contains data and a pointer to the next node.
+
+TREE:
+A tree is a non-linear data structure consisting of nodes connected by edges.
+
+GRAPH:
+A graph consists of vertices and edges connecting those vertices.

@@ -1,0 +1,29 @@
+PYTHON PROGRAMMING
+
+Python is a high-level, interpreted programming language.
+
+Features of Python:
+1. Easy to learn and understand.
+2. Simple syntax.
+3. Open-source programming language.
+4. Supports object-oriented programming.
+5. Portable across different platforms.
+
+Variables:
+Variables are used to store data values.
+
+Data Types:
+1. Integer
+2. Float
+3. String
+4. Boolean
+
+Loops:
+Loops are used to execute a block of code repeatedly.
+
+Python has two main types of loops:
+1. For loop
+2. While loop
+
+Functions:
+A function is a reusable block of code that performs a specific task.

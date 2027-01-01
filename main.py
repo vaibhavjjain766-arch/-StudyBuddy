@@ -6,6 +6,7 @@ from app.teacher import Teacher
 from app.notes import notes_summarizer
 from app.exam import exam_preparation
 from app.pdf_summarizer import pdf_summarizer
+from app.rag import answer_from_notes
 
 
 # ==========================================
@@ -80,6 +81,7 @@ def display_menu():
         "Explain Mode",
         "Quiz Mode",
         "Notes Summarizer",
+        "Ask Questions from Study Notes (RAG)",
         "Exam Preparation",
         "PDF Summarizer",
         "Clear Conversation History",
@@ -113,6 +115,7 @@ def display_commands():
         "explain <topic>",
         "quiz <topic>",
         "summarize <notes>",
+        "notes <question>",
         "exam <subject> | <topic>",
         'pdf "<file path>"',
         "clear",
@@ -463,6 +466,32 @@ def main():
                 )
 
                 response = notes_summarizer.summarize(notes)
+
+                display_response(response)
+
+            # RAG - ASK QUESTIONS FROM STUDY NOTES
+
+            elif lower_command.startswith("notes "):
+
+                question = command[6:].strip()
+
+                if not question:
+
+                    print(
+                        Colors.RED
+                        + "  Please enter a question."
+                        + Colors.RESET
+                    )
+
+                    continue
+
+                print(
+                    Colors.YELLOW
+                    + "\n  Searching your study notes..."
+                    + Colors.RESET
+                )
+
+                response = answer_from_notes(question)
 
                 display_response(response)
 
